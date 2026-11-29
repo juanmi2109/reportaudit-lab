@@ -58,8 +58,8 @@ Se ha configurado Dependabot para los ecosistemas pip y GitHub Actions, activand
 - Componentes identificados en el grafo de dependencias: 13.
 - Dependencias directas de Python: 2.
 - Dependencias transitivas declaradas: 7.
-- Alertas abiertas de Dependabot: 0.
-- Alertas cerradas de Dependabot: 0.
+- Alertas abiertas de Dependabot en la primera consulta: 0.
+- Alertas cerradas de Dependabot en la primera consulta: 0.
 - Pull Request automático: #18.
 - Actualización propuesta: actions/checkout de la versión 6 a la 7.
 - Comprobaciones del pipeline: 5/5 superadas.
@@ -207,13 +207,13 @@ Evidencias posteriores: [SBOM](evidencias/sbom-despues.cyclonedx.json), [Grype](
 8. Borrar un secreto no invalida las copias ni el historial. Hay que revocarlo o rotarlo y gestionar su sustituto fuera del código.
 9. VEX registra una decisión razonada y verificable. Para CVE-2024-34069 se documentó que el depurador está desactivado en el modo previsto, sin extender la conclusión a otros despliegues; aun así se actualizó Werkzeug.
 10. El instalador compara el SHA-256 calculado con el publicado antes de utilizar el binario. Esto verifica coincidencia con el artefacto esperado, pero no garantiza que el origen o el canal de publicación no estén comprometidos.
-11. Pendiente de las partes O–T.
-12. Pendiente de las partes O–T.
-13. Pendiente de las partes O–T.
-14. Pendiente de las partes O–T.
-15. Pendiente de las partes O–T.
-16. Pendiente de las partes O–T.
-17. Pendiente de las partes O–T.
+11. El análisis del directorio actual no encuentra secretos; Git conserva las versiones anteriores. Revocar o rotar las credenciales reales invalida su uso; la baseline solo registra hallazgos históricos concretos.
+12. El trinquete consiste en corregir primero las dependencias (PR #20) y exigir después el control SCA (PR #23), para impedir regresiones sin bloquear la fase de saneamiento.
+13. Dependabot informa y propone actualizaciones; pip-audit puede impedir la fusión cuando el check obligatorio falla. La prueba aislada definitiva sigue pendiente.
+14. La atestación verifica la identidad del repositorio y workflow firmante y la huella del paquete. SHA256SUMS por sí solo no autentica el origen. Ninguno demuestra ausencia de defectos del código.
+15. El canal privado permite coordinar la corrección antes de divulgar detalles. SECURITY.md indica cómo contactar, qué versiones reciben soporte y los compromisos de respuesta.
+16. Maintained obtuvo 0 porque el repositorio tiene menos de 90 días. No demuestra inseguridad; hay que interpretar las métricas junto con su justificación.
+17. El expediente reúne pruebas reales de análisis, revisiones, SBOM, canal privado y publicación firmada. No acredita una evaluación completa de riesgos, documentación del Anexo VII, declaración UE ni marcado CE. La comparación literal con mi respuesta B5 queda pendiente porque no se ha aportado ese texto.
 
 ## Backlog del laboratorio (Issues)
 
@@ -225,10 +225,144 @@ Evidencias posteriores: [SBOM](evidencias/sbom-despues.cyclonedx.json), [Grype](
 | #4 | Enable Dependabot alerts and security updates | PR #17 - I.3 completado|
 | #5 | Remediate the findings of the security audit | PR #19 |
 | #6 | Upgrade the vulnerable dependencies | PR #20 |
-| #7 | Publish the audit log and the before/after evidence | |
-| #8 | Detect ReportAudit credentials in the whole Git history | |
-| #9 | Make SCA and secret scanning required checks on main | |
-| #10 | Publish a security policy and a private vulnerability reporting channel | |
-| #11 | Release v1.0.0 with an SBOM and signed provenance | |
-| #12 | Measure supply-chain maturity with OpenSSF Scorecard | Pendiente |
-| #13 | Build the CRA evidence index | Pendiente |
+| #7 | Publish the audit log and the before/after evidence | PR de documentación fusionado (número por verificar) |
+| #8 | Detect ReportAudit credentials in the whole Git history | PR de Gitleaks fusionado; Issue cerrado |
+| #9 | Make SCA and secret scanning required checks on main | PR #23 y #26; comprobación aislada pendiente |
+| #10 | Publish a security policy and a private vulnerability reporting channel | Política fusionada; Issue cerrado tras simulacro |
+| #11 | Release v1.0.0 with an SBOM and signed provenance | Release v1.0.0 verificada; cierre del Issue por confirmar |
+| #12 | Measure supply-chain maturity with OpenSSF Scorecard | PR #29; Scorecard 6.9/10 |
+| #13 | Build the CRA evidence index | Pendiente de PR final |
+
+
+
+---
+
+## Bloque final — Publicar y demostrar (Partes O–T)
+
+### O. Secretos en el historial (Gitleaks)
+
+| Escaneo | Comando | N.º de hallazgos | Commits |
+|---|---|---|---|
+| Código actual | `gitleaks dir app` | 0 | N/A |
+| Historial | `gitleaks git .` | 1 | `117c36f` |
+| Historial con regla propia | `gitleaks git . -c .gitleaks.toml` | 2 | `117c36f` |
+| Historial tras .gitleaksignore | `gitleaks git . -c .gitleaks.toml` | 0 | N/A |
+
+Se ha instalado Gitleaks 8.30.1 verificando su integridad mediante SHA-256
+
+La regla personalizada permite detectar tanto NOTIFICATION_API_KEY como SMTP_PASSWORD en el commit inicial
+
+El código actual no contiene secretos detectados por Gitleaks, pero las credenciales antiguas permanecen en el historial de Git
+
+La baseline registra los dos hallazgos históricos. Esto no elimina las credenciales del historial ni sustituye su revocación si son reales
+
+Evidencia: [gitleaks-historial.json](evidencias/gitleaks-historial.json)
+
+### P. Puertas obligatorias en main
+
+| Check | ¿Exigido en main? | Resultado del PR de prueba |
+|---|---|---|
+| SAST - SonarQube Cloud | Sí | Failed por incompatibilidad de dependencias |
+| SAST - CodeQL | Sí | Passed |
+| SCA - pip-audit | Sí | Failed por incompatibilidad de dependencias |
+| Secretos - Gitleaks | Sí | Passed |
+
+Mediante el PR #23 se incorporaron pip-audit y Gitleaks
+al pipeline de GitHub Actions, manteniendo los análisis
+existentes de SonarQube Cloud y CodeQL
+
+Se activaron Secret Scanning y Push Protection en GitHub
+
+Durante la primera prueba SCA se produjo una incompatibilidad
+entre Flask 3.1.3 y Werkzeug 3.0.1
+
+Se repitió la prueba con Werkzeug 3.1.5, obteniendo
+un fallo de pip-audit y resultados satisfactorios
+en SonarQube Cloud, CodeQL y Gitleaks
+
+El segundo commit de prueba (734d4fb) se subió
+accidentalmente a main. Mediante el PR #26, revisado
+por Samubrr y fusionado correctamente, se restauró
+Werkzeug 3.1.9
+
+Esta incidencia demuestra la importancia de aplicar
+las reglas de protección de main también a los
+administradores del repositorio
+
+Los cuatro checks aparecen en la configuración de protección de main. Queda pendiente confirmar el guardado y la prohibición de bypass, corregir el parámetro no reconocido disable-pip y completar la prueba SCA mediante un PR aislado que no se fusione.
+
+### Q. Divulgación coordinada (simulacro)
+
+- Informe recibido de: Samubrr.
+- Identificador: GHSA-8v9q-xwc9-w65x.
+- Severidad: High (7.5/10).
+- Vector: CVSS:3.1/AV:N/AC:L/PR:N/UI:N/S:U/C:H/I:N/A:N.
+- CWE: CWE-89 (SQL Injection).
+- Ecosistema: pip.
+- Paquete: reportaudit.
+- Versiones afectadas: anteriores a 1.0.0.
+- Versión corregida: 1.0.0.
+- Estado del aviso: Draft.
+
+Se ha publicado SECURITY.md y activado el canal privado
+de vulnerabilidades. Se ha gestionado el informe de
+Samubrr y reconocido su colaboración.
+
+El aviso permanece privado y no se ha solicitado un CVE,
+por tratarse de un simulacro académico.
+
+### R. Versión 1.0.0 verificable
+
+| Comprobación | Comando | Resultado |
+|---|---|---|
+| Huellas SHA-256 | `sha256sum -c SHA256SUMS` | OK en ambos archivos |
+| Procedencia SLSA | `gh attestation verify` | Verification succeeded |
+| SBOM atestado | `gh attestation verify --predicate-type https://cyclonedx.org/bom` | Verification succeeded |
+| Archivo alterado | `gh attestation verify alterado.tar.gz` | Rechazado (HTTP 404) |
+
+Se ha publicado ReportAudit v1.0.0 con SBOM CycloneDX,
+huellas SHA-256 y atestaciones firmadas mediante Sigstore.
+
+La verificación confirma la integridad y procedencia
+del paquete, pero no garantiza la ausencia de vulnerabilidades.
+
+Release:
+https://github.com/juanmi2109/reportaudit-lab/releases/tag/v1.0.0
+
+### S. Madurez (OpenSSF Scorecard)
+
+| Check | Puntuación (0–10) | Qué la explica |
+|---|---|---|
+| Puntuación global | 6.9 | Evaluación de las prácticas de seguridad del repositorio |
+| Maintained | 0 | Repositorio creado hace menos de 90 días |
+| Pinned-Dependencies | 0 | Acciones referenciadas mediante etiquetas y no mediante hashes |
+| CII-Best-Practices | 0 | No dispone del distintivo de buenas prácticas de OpenSSF |
+| Fuzzing | 0 | No se han incorporado pruebas de fuzzing |
+| License | 0 | No se ha detectado un archivo de licencia |
+| Contributors | 0 | No se han detectado organizaciones o empresas contribuyentes |
+
+Otros resultados destacados:
+
+- Security-Policy: 10/10.
+- Token-Permissions: 10/10.
+- Vulnerabilities: 10/10.
+- Dangerous-Workflow: 10/10.
+- Dependency-Update-Tool: 10/10.
+- SAST: 9/10.
+- CI-Tests: 9/10.
+- Code-Review: 8/10.
+- Signed-Releases: 8/10.
+
+Scorecard mide la adopción de buenas prácticas,
+pero no certifica que el software sea seguro.
+Una puntuación baja debe interpretarse en función
+del contexto y la madurez del proyecto.
+
+PR #29 fusionado y workflow ejecutado correctamente.
+
+Resultados:
+https://scorecard.dev/viewer/?uri=github.com/juanmi2109/reportaudit-lab
+
+### T. Expediente de evidencias
+
+Índice preparado en [docs/cra/expediente-evidencias.md](cra/expediente-evidencias.md). Pendientes la revisión externa, la fusión y el cierre del milestone. La comparación exacta con B5 requiere consultar la respuesta original de la Práctica 2.
