@@ -68,7 +68,7 @@ Se ha configurado Dependabot para los ecosistemas pip y GitHub Actions, activand
 
 Dependabot reconoce las dependencias de Python, pero no muestra alertas de seguridad. Se ha comprobado el archivo dependabot.yml, el grafo de dependencias y las reglas de clasificación automática. También se ha consultado la API de GitHub sin obtener alertas.
 
-Grype y Trivy detectaron 13 vulnerabilidades cada uno. Posteriormente Dependabot mostró también 13 alertas (7 de Werkzeug, 5 de Jinja2 y 1 de Flask). El PR de seguridad #20 se fusionó; en la última comprobación hay 0 alertas abiertas y 13 cerradas. La causa del retraso inicial no se ha determinado. El cierre del Issue #4 queda pendiente de verificar; el PR #18 no se ha fusionado.
+Grype y Trivy detectaron 13 vulnerabilidades cada uno. Posteriormente Dependabot mostró también 13 alertas (7 de Werkzeug, 5 de Jinja2 y 1 de Flask). El PR de seguridad #20 se fusionó; en la última comprobación hay 0 alertas abiertas y 13 cerradas. La causa del retraso inicial no se ha determinado. El Issue #4 está cerrado; el PR #18 no se ha fusionado.
 
 ---
 
@@ -129,7 +129,7 @@ Evidencia: [grype-antes.txt](evidencias/grype-antes.txt).
 
 Se ha documentado CVE-2024-34069 (Werkzeug 3.0.1) con el estado `not_affected` y la justificación `vulnerable_code_not_in_execute_path`. El servicio arranca con `debug=False` en `app/servicio.py`, por lo que el depurador interactivo no está activo en el modo de ejecución previsto. Esta conclusión no se extiende a otros modos de despliegue. Se mantiene la decisión de actualizar la dependencia.
 
-El documento JSON se ha preparado y validado según la confirmación del alumno. La validación sintáctica no demuestra por sí sola la validez semántica del VEX.
+El documento JSON se ha preparado y validado durante la práctica. La validación sintáctica no demuestra por sí sola la validez semántica del VEX.
 
 Queda pendiente evaluar individualmente los demás avisos de Grype.
 
@@ -197,23 +197,23 @@ Evidencias posteriores: [SBOM](evidencias/sbom-despues.cyclonedx.json), [Grype](
 
 ## Preguntas de comprobación (Sección 7 de la guía)
 
-1. Windows aloja el navegador y la interfaz de VS Code; Ubuntu (WSL2) aloja el proyecto, Git, Python, el entorno virtual y las herramientas locales. GitHub aloja el repositorio remoto, las revisiones y CI. Ubuntu proporciona un entorno Linux coherente con CI.
-2. Flask es directa porque aparece en requirements.in; Werkzeug es transitiva porque Flask la requiere (`# via flask`). El SBOM inicial incluye ambas.
-3. Un source es el origen de un dato y un sink es la operación sensible que lo recibe. En servicio.py, `request.args.get("cliente", "")` recibe el dato que llega a buscar_reportes_cliente; en el código original, cursor.execute ejecutaba la consulta construida con ese dato.
-4. El apóstrofo de o'brien_ltd rompía la sintaxis de la consulta concatenada y producía HTTP 500 (captura, p. 7). La consulta parametrizada separa datos e instrucciones SQL.
-5. Semgrep actúa antes del commit y proporciona respuesta inmediata. SonarQube Cloud y CodeQL analizan en CI y aportan reglas y perspectivas distintas; el hook local no sustituye los controles centrales.
-6. No necesariamente: cada herramienta tiene reglas, alcance y técnicas distintas. Trivy no reportó los secretos observados manualmente y los resultados individuales de SAST aún no están completamente recuperados.
-7. El PR #19 modificó código propio; el PR #20 actualizó dependencias. CodeQL analiza código y Dependabot compara versiones con avisos de seguridad.
-8. Borrar un secreto no invalida las copias ni el historial. Hay que revocarlo o rotarlo y gestionar su sustituto fuera del código.
-9. VEX registra una decisión razonada y verificable. Para CVE-2024-34069 se documentó que el depurador está desactivado en el modo previsto, sin extender la conclusión a otros despliegues; aun así se actualizó Werkzeug.
-10. El instalador compara el SHA-256 calculado con el publicado antes de utilizar el binario. Esto verifica coincidencia con el artefacto esperado, pero no garantiza que el origen o el canal de publicación no estén comprometidos.
-11. El análisis del directorio actual no encuentra secretos; Git conserva las versiones anteriores. Revocar o rotar las credenciales reales invalida su uso; la baseline solo registra hallazgos históricos concretos.
-12. El trinquete consiste en corregir primero las dependencias (PR #20) y exigir después el control SCA (PR #23), para impedir regresiones sin bloquear la fase de saneamiento.
-13. Dependabot informa y propone actualizaciones; pip-audit puede impedir la fusión cuando el check obligatorio falla. La prueba aislada definitiva sigue pendiente.
-14. La atestación verifica la identidad del repositorio y workflow firmante y la huella del paquete. SHA256SUMS por sí solo no autentica el origen. Ninguno demuestra ausencia de defectos del código.
-15. El canal privado permite coordinar la corrección antes de divulgar detalles. SECURITY.md indica cómo contactar, qué versiones reciben soporte y los compromisos de respuesta.
-16. Maintained obtuvo 0 porque el repositorio tiene menos de 90 días. No demuestra inseguridad; hay que interpretar las métricas junto con su justificación.
-17. El expediente reúne pruebas reales de análisis, revisiones, SBOM, canal privado y publicación firmada. No acredita una evaluación completa de riesgos, documentación del Anexo VII, declaración UE ni marcado CE. La comparación literal con mi respuesta B5 queda pendiente porque no se ha aportado ese texto.
+1. En Windows uso el navegador y la interfaz de VS Code. En Ubuntu (WSL2) están los archivos del proyecto, Python 3.12.3, el entorno virtual, Git y las herramientas de análisis. GitHub guarda el repositorio remoto, las revisiones, los workflows y las releases. Trabajo en Ubuntu porque se parece al entorno Linux de CI y evita diferencias de rutas, permisos y ejecución entre sistemas.
+2. Una dependencia directa es la que decido incorporar, como Flask, declarado en `requirements.in`. Werkzeug llega porque Flask lo necesita: en `requirements.txt` aparece `# via flask`. El SBOM inicial incluye Flask 3.0.0 y Werkzeug 3.0.1. Aunque no elija directamente Werkzeug, también debo controlar sus vulnerabilidades.
+3. Un source es el punto por el que entra un dato y un sink es una operación sensible que lo utiliza. En `servicio.py`, el parámetro `cliente` de la petición llega a `buscar_reportes_cliente` en `reporte_auditoria.py`, donde `cursor.execute` ejecuta la consulta. La corrección separa los parámetros de las instrucciones SQL.
+4. El apóstrofo de `o'brien_ltd` provocaba un error de sintaxis y una respuesta HTTP 500 porque la consulta original mezclaba datos con instrucciones SQL. Es una evidencia de que la entrada podía afectar a la estructura de la consulta, aunque el error por sí solo no demuestra acceso indebido a datos. La parametrización corrige esa causa.
+5. Semgrep mediante pre-commit permite detectar problemas antes de registrar un commit, sin esperar al servidor. En mi prueba inicial encontró tres hallazgos y después de corregir el código pasó. El hook local no basta porque depende del entorno de cada colaborador; SonarQube Cloud y CodeQL aportan análisis complementarios y controles centrales en GitHub.
+6. No necesariamente. Las herramientas tienen reglas, técnicas y alcances diferentes. En mi matriz la revisión manual identificó credenciales y MD5, mientras que Trivy no reportó los secretos. Trivy y Grype sí detectaron 13 vulnerabilidades de dependencias. Semgrep encontró tres hallazgos en la prueba inicial. No he recuperado el detalle de todas las reglas SAST, por lo que no atribuyo detecciones concretas sin evidencia.
+7. El PR #19 corrigió el código propio, mientras que el #20 actualizó las versiones de Flask, Jinja2 y Werkzeug. Dependabot compara las dependencias con avisos conocidos; CodeQL analiza el código. Corregir una consulta SQL no actualiza una biblioteca, y actualizar una biblioteca no corrige automáticamente una consulta escrita de forma insegura.
+8. Borrar una credencial del archivo actual no invalida el valor que ya se publicó ni las copias del historial. Si era real, hay que revocarla o rotarla en el proveedor, revisar posibles usos indebidos y guardar la nueva fuera del código. Eliminarla del historial puede reducir exposición, pero no sustituye la revocación.
+9. VEX permite comunicar de forma estructurada si una vulnerabilidad afecta al producto y por qué, en vez de ocultar una alerta sin explicación. En mi VEX marqué CVE-2024-34069 de Werkzeug 3.0.1 como `not_affected` con `vulnerable_code_not_in_execute_path`, porque el depurador está desactivado en el modo previsto. La conclusión depende de esa configuración; además actualicé Werkzeug.
+10. El instalador fija versiones y compara el SHA-256 del archivo descargado con el publicado antes de utilizarlo. Una coincidencia indica que los bytes son los esperados, pero no prueba que el origen sea legítimo o que el binario sea inocuo. El caso Trivy de marzo de 2026 descrito en la guía demuestra que incluso la infraestructura de publicación de una herramienta de seguridad puede estar comprometida. Conviene verificar también procedencia y firmas de confianza.
+11. Gitleaks no encontró secretos en el directorio actual, pero encontró dos credenciales en el commit inicial al usar la regla personalizada. Git conserva versiones anteriores. La baseline solo excluye hallazgos históricos concretos del resultado; la medida que invalida una credencial real es su revocación o rotación, que aún no he confirmado.
+12. Exigir pip-audit desde el principio habría bloqueado cambios por las vulnerabilidades heredadas. Primero actualicé las dependencias en el PR #20 y después incorporé la puerta SCA en el #23. El ratchet o trinquete consiste en elevar el nivel de exigencia una vez saneado el proyecto para impedir regresiones, como se comprobó en el PR #32.
+13. Dependabot informa de versiones vulnerables y puede proponer actualizaciones. pip-audit audita las dependencias durante CI y, al ser un check obligatorio, impide fusionar normalmente un PR si falla. En el PR #32 detectó PYSEC-2026-2320 en Werkzeug 3.1.5; los otros seis checks pasaron. El PR se cerró sin fusionar y se conservó Werkzeug 3.1.9 en main.
+14. `gh attestation verify` verificó la huella del paquete y su procedencia firmada, vinculada al repositorio y workflow de la etiqueta v1.0.0. También verifiqué la atestación CycloneDX. La copia alterada no tenía una atestación correspondiente. SHA256SUMS permite comprobar integridad respecto a las huellas publicadas, pero no autentica por sí mismo al productor, ya que alguien podría sustituir ambos archivos. Ninguna de estas comprobaciones garantiza que el código carezca de vulnerabilidades.
+15. Un Issue público podría revelar información antes de que exista una corrección. El canal privado permite coordinar el análisis y la solución con el investigador. SECURITY.md indica cómo comunicar hallazgos, las versiones soportadas y las expectativas de respuesta. En el simulacro el aviso quedó en Draft, con crédito al informante y sin solicitar CVE.
+16. Maintained obtuvo 0 porque el repositorio tenía menos de 90 días, según Scorecard. No es por sí mismo una vulnerabilidad ni demuestra abandono. El 6.9/10 global y el detalle de cada check ayudan a identificar mejoras, pero debo interpretar las razones y el contexto, no tratar la puntuación como una certificación.
+17. Ahora dispongo de evidencias verificables de revisiones, análisis de seguridad, inventarios SBOM, VEX, política de seguridad y publicación con atestaciones. Todavía no hay una evaluación formal completa de riesgos, documentación técnica completa del Anexo VII, declaración UE de conformidad ni marcado CE. No dispongo aquí de mi respuesta B5 original, por lo que queda pendiente precisar qué evidencias había imaginado entonces y compararlas literalmente con las actuales.
 
 ## Backlog del laboratorio (Issues)
 
@@ -225,13 +225,13 @@ Evidencias posteriores: [SBOM](evidencias/sbom-despues.cyclonedx.json), [Grype](
 | #4 | Enable Dependabot alerts and security updates | PR #17 - I.3 completado|
 | #5 | Remediate the findings of the security audit | PR #19 |
 | #6 | Upgrade the vulnerable dependencies | PR #20 |
-| #7 | Publish the audit log and the before/after evidence | PR de documentación fusionado (número por verificar) |
-| #8 | Detect ReportAudit credentials in the whole Git history | PR de Gitleaks fusionado; Issue cerrado |
-| #9 | Make SCA and secret scanning required checks on main |  PR #23, PR #26 y prueba SCA #32 |
-| #10 | Publish a security policy and a private vulnerability reporting channel | Política fusionada; Issue cerrado tras simulacro |
-| #11 | Release v1.0.0 with an SBOM and signed provenance | Release v1.0.0 verificada; cierre del Issue por confirmar |
+| #7 | Publish the audit log and the before/after evidence | PR #21 |
+| #8 | Detect ReportAudit credentials in the whole Git history | PR #22; Issue cerrado |
+| #9 | Make SCA and secret scanning required checks on main |  PR #23, #26, #31, prueba #32 cerrada sin fusionar y PR #33 |
+| #10 | Publish a security policy and a private vulnerability reporting channel | PR #27; Issue cerrado tras simulacro |
+| #11 | Release v1.0.0 with an SBOM and signed provenance | PR #28; Release v1.0.0 verificada; Issue cerrado |
 | #12 | Measure supply-chain maturity with OpenSSF Scorecard | PR #29; Scorecard 6.9/10 |
-| #13 | Build the CRA evidence index | Pendiente de PR final |
+| #13 | Build the CRA evidence index | PR #30 y actualización #33; Issue cerrado |
 
 
 
@@ -365,4 +365,4 @@ https://scorecard.dev/viewer/?uri=github.com/juanmi2109/reportaudit-lab
 
 ### T. Expediente de evidencias
 
-Índice preparado en [docs/cra/expediente-evidencias.md](cra/expediente-evidencias.md). Pendientes la revisión externa, la fusión y el cierre del milestone. La comparación exacta con B5 requiere consultar la respuesta original de la Práctica 2
+Índice preparado en [docs/cra/expediente-evidencias.md](cra/expediente-evidencias.md). PR #30 y actualización #33 fusionados. Los 13 Issues están cerrados; el cierre del milestone ha sido confirmado por el alumno. La comparación exacta con B5 requiere consultar la respuesta original de la Práctica 2
