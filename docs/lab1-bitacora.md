@@ -227,7 +227,7 @@ Evidencias posteriores: [SBOM](evidencias/sbom-despues.cyclonedx.json), [Grype](
 | #6 | Upgrade the vulnerable dependencies | PR #20 |
 | #7 | Publish the audit log and the before/after evidence | PR de documentación fusionado (número por verificar) |
 | #8 | Detect ReportAudit credentials in the whole Git history | PR de Gitleaks fusionado; Issue cerrado |
-| #9 | Make SCA and secret scanning required checks on main | PR #23 y #26; comprobación aislada pendiente |
+| #9 | Make SCA and secret scanning required checks on main |  PR #23, PR #26 y prueba SCA #32 |
 | #10 | Publish a security policy and a private vulnerability reporting channel | Política fusionada; Issue cerrado tras simulacro |
 | #11 | Release v1.0.0 with an SBOM and signed provenance | Release v1.0.0 verificada; cierre del Issue por confirmar |
 | #12 | Measure supply-chain maturity with OpenSSF Scorecard | PR #29; Scorecard 6.9/10 |
@@ -260,56 +260,60 @@ Evidencia: [gitleaks-historial.json](evidencias/gitleaks-historial.json)
 
 ### P. Puertas obligatorias en main
 
-| Check | ¿Exigido en main? | Resultado del PR de prueba |
+| Check | ¿Exigido en main? | Resultado del PR de prueba #32 |
 |---|---|---|
-| SAST - SonarQube Cloud | Sí | Failed por incompatibilidad de dependencias |
+| SAST - SonarQube Cloud | Sí | Passed |
 | SAST - CodeQL | Sí | Passed |
-| SCA - pip-audit | Sí | Failed por incompatibilidad de dependencias |
+| SCA - pip-audit | Sí | Failed por detección de vulnerabilidades |
 | Secretos - Gitleaks | Sí | Passed |
 
-Mediante el PR #23 se incorporaron pip-audit y Gitleaks
-al pipeline de GitHub Actions, manteniendo los análisis
-existentes de SonarQube Cloud y CodeQL
+Mediante el PR #23 se incorporaron pip-audit y Gitleaks al pipeline de GitHub Actions, 
+manteniendo los análisis existentes de SonarQube Cloud y CodeQL
 
 Se activaron Secret Scanning y Push Protection en GitHub
 
-Durante la primera prueba SCA se produjo una incompatibilidad
-entre Flask 3.1.3 y Werkzeug 3.0.1
+Durante la primera prueba SCA se produjo una incompatibilidad entre Flask 3.1.3 y Werkzeug 3.0.1
 
-Se repitió la prueba con Werkzeug 3.1.5, obteniendo
-un fallo de pip-audit y resultados satisfactorios
-en SonarQube Cloud, CodeQL y Gitleaks
+Se repitió la prueba con Werkzeug 3.1.5, obteniendo un fallo de pip-audit y resultados satisfactorios en SonarQube Cloud, CodeQL y Gitleaks
 
-El segundo commit de prueba (734d4fb) se subió
-accidentalmente a main. Mediante el PR #26, revisado
-por Samubrr y fusionado correctamente, se restauró
-Werkzeug 3.1.9
+El segundo commit de prueba (734d4fb) se subió accidentalmente a main. Mediante el PR #26, 
+revisado por Samubrr y fusionado correctamente, se restauró Werkzeug 3.1.9
 
-Esta incidencia demuestra la importancia de aplicar
-las reglas de protección de main también a los
-administradores del repositorio
+Esta incidencia demuestra la importancia de aplicar las reglas de protección de main también a los administradores del repositorio
 
-Los cuatro checks aparecen en la configuración de protección de main. Queda pendiente confirmar el guardado y la prohibición de bypass, corregir el parámetro no reconocido disable-pip y completar la prueba SCA mediante un PR aislado que no se fusione.
+Posteriormente, se eliminó el parámetro no reconocido disable-pip del workflow de seguridad
+
+La prueba definitiva se realizó mediante el PR #32, en estado Draft, utilizando Werkzeug 3.1.5
+
+pip-audit detectó la vulnerabilidad PYSEC-2026-2320, confirmando el funcionamiento de la puerta SCA.
+Los otros seis checks finalizaron correctamente
+
+Se verificó que los cuatro controles de seguridad son obligatorios para fusionar cambios en main
+
+El PR de prueba #32 se cerró sin fusionar, preservando la versión corregida de Werkzeug 3.1.9 en main
+
+Evidencia:
+https://github.com/juanmi2109/reportaudit-lab/pull/32
+
+Conclusión: los controles SAST, SCA y de detección de secretos actúan como barreras complementarias para evitar la introducción de vulnerabilidades
 
 ### Q. Divulgación coordinada (simulacro)
 
-- Informe recibido de: Samubrr.
-- Identificador: GHSA-8v9q-xwc9-w65x.
-- Severidad: High (7.5/10).
-- Vector: CVSS:3.1/AV:N/AC:L/PR:N/UI:N/S:U/C:H/I:N/A:N.
-- CWE: CWE-89 (SQL Injection).
-- Ecosistema: pip.
-- Paquete: reportaudit.
-- Versiones afectadas: anteriores a 1.0.0.
-- Versión corregida: 1.0.0.
-- Estado del aviso: Draft.
+- Informe recibido de: Samubrr
+- Identificador: GHSA-8v9q-xwc9-w65x
+- Severidad: High (7.5/10)
+- Vector: CVSS:3.1/AV:N/AC:L/PR:N/UI:N/S:U/C:H/I:N/A:N
+- CWE: CWE-89 (SQL Injection)
+- Ecosistema: pip
+- Paquete: reportaudit
+- Versiones afectadas: anteriores a 1.0.0
+- Versión corregida: 1.0.0
+- Estado del aviso: Draft
 
-Se ha publicado SECURITY.md y activado el canal privado
-de vulnerabilidades. Se ha gestionado el informe de
-Samubrr y reconocido su colaboración.
+Se ha publicado SECURITY.md y activado el canal privado de vulnerabilidades. 
+Se ha gestionado el informe de Samubrr y reconocido su colaboración.
 
-El aviso permanece privado y no se ha solicitado un CVE,
-por tratarse de un simulacro académico.
+El aviso permanece privado y no se ha solicitado un CVE, por tratarse de un simulacro académico.
 
 ### R. Versión 1.0.0 verificable
 
@@ -320,11 +324,9 @@ por tratarse de un simulacro académico.
 | SBOM atestado | `gh attestation verify --predicate-type https://cyclonedx.org/bom` | Verification succeeded |
 | Archivo alterado | `gh attestation verify alterado.tar.gz` | Rechazado (HTTP 404) |
 
-Se ha publicado ReportAudit v1.0.0 con SBOM CycloneDX,
-huellas SHA-256 y atestaciones firmadas mediante Sigstore.
+Se ha publicado ReportAudit v1.0.0 con SBOM CycloneDX, huellas SHA-256 y atestaciones firmadas mediante Sigstore
 
-La verificación confirma la integridad y procedencia
-del paquete, pero no garantiza la ausencia de vulnerabilidades.
+La verificación confirma la integridad y procedencia del paquete, pero no garantiza la ausencia de vulnerabilidades
 
 Release:
 https://github.com/juanmi2109/reportaudit-lab/releases/tag/v1.0.0
@@ -353,16 +355,14 @@ Otros resultados destacados:
 - Code-Review: 8/10.
 - Signed-Releases: 8/10.
 
-Scorecard mide la adopción de buenas prácticas,
-pero no certifica que el software sea seguro.
-Una puntuación baja debe interpretarse en función
-del contexto y la madurez del proyecto.
+Scorecard mide la adopción de buenas prácticas, pero no certifica que el software sea seguro
+Una puntuación baja debe interpretarse en función del contexto y la madurez del proyecto
 
-PR #29 fusionado y workflow ejecutado correctamente.
+PR #29 fusionado y workflow ejecutado correctamente
 
 Resultados:
 https://scorecard.dev/viewer/?uri=github.com/juanmi2109/reportaudit-lab
 
 ### T. Expediente de evidencias
 
-Índice preparado en [docs/cra/expediente-evidencias.md](cra/expediente-evidencias.md). Pendientes la revisión externa, la fusión y el cierre del milestone. La comparación exacta con B5 requiere consultar la respuesta original de la Práctica 2.
+Índice preparado en [docs/cra/expediente-evidencias.md](cra/expediente-evidencias.md). Pendientes la revisión externa, la fusión y el cierre del milestone. La comparación exacta con B5 requiere consultar la respuesta original de la Práctica 2
